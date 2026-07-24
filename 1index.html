@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone - Controle de Despesas</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            min-height: 100vh;
+        }
+
+        .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #0f172a, #1e293b); padding: 20px; }
+        .login-card { background: white; border-radius: 16px; padding: 40px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .login-card .icone { text-align: center; font-size: 2.5rem; margin-bottom: 8px; }
+        .login-card h2 { text-align: center; font-size: 1.5rem; margin-bottom: 32px; color: #1a1a2e; }
+        .login-card input { width: 100%; padding: 14px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 16px; outline: none; font-size: 1rem; }
+        .login-card input:focus { border-color: #4f46e5; }
+        .login-card button { width: 100%; padding: 14px; background: #4f46e5; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 1rem; }
+        .login-card button:hover { background: #4338ca; }
+        .login-erro { color: #dc2626; text-align: center; margin-top: 16px; font-size: 0.9rem; display: none; }
+
+        #app { display: none; }
+        #app.ativo { display: block; }
+
+        header { background: #0f172a; color: white; padding: 16px 5%; display: flex; justify-content: space-between; align-items: center; }
+        .marca { font-weight: 700; font-size: 1.2rem; }
+        .info-usuario { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .badge-admin { background: #fef3c7; color: #92400e; }
+        .badge-viewer { background: #dbeafe; color: #1e40af; }
+        .btn-sair { background: transparent; border: 1px solid #475569; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+
+        .nav-abas { background: white; padding: 10px 5%; display: flex; gap: 10px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+        .btn-aba { padding: 10px 20px; border-radius: 20px; border: none; background: #e2e8f0; color: #64748b; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+        .btn-aba.ativa { background: #4f46e5; color: white; }
+
+        .banner { background: #0f172a; color: white; text-align: center; padding: 30px 20px; border-top: 1px solid #1e293b; }
+        .banner h1 { font-size: 1.6rem; margin-bottom: 6px; }
+        .banner .contato { font-size: 0.85rem; color: #94a3b8; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px 5%; }
+        .conteudo-aba { display: none; }
+        .conteudo-aba.ativa { display: block; }
+
+        .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card h2 { font-size: 1.1rem; margin-bottom: 20px; color: #0f172a; }
+
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.9rem; outline: none; }
+        input:focus, select:focus { border-color: #4f46e5; }
+
+        .btn-add { background: #4f46e5; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .btn-add:hover { background: #4338ca; }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+
+        .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .cartao-stat { padding: 20px; border-radius: 12px; color: white; }
+        .bg-verde { background: #059669; }
+        .bg-azul { background: #2563eb; }
+        .bg-roxo { background: #7c3aed; }
+        .bg-laranja { background: #ea580c; }
+        .bg-rosa { background: #e11d48; }
+        .rotulo-stat { font-size: 0.8rem; opacity: 0.9; margin-bottom: 4px; }
+        .valor-stat { font-size: 1.4rem; font-weight: 700; }
+
+        .tabela-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 600px; }
+        th { text-align: left; padding: 12px; background: #f8fafc; color: #64748b; font-size: 0.85rem; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; }
+        .btn-del { color: #dc2626; cursor: pointer; border: none; background: none; font-weight: bold; font-size: 1rem; }
+        .icone-foto { cursor: pointer; font-size: 1.2rem; }
+
+        .item-cat { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+
+        .linha-foto { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+        .btn-foto { background: #f1f5f9; color: #475569; border: 1px dashed #cbd5e1; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+
+        .modal-foto { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; align-items: center; justify-content: center; }
+        .modal-foto.ativo { display: flex; }
+        .modal-foto img { max-width: 90%; max-height: 90%; border-radius: 8px; }
+        .modal-foto .fechar { position: absolute; top: 20px; right: 30px; color: white; font-size: 2rem; cursor: pointer; background: none; border: none; }
+
+        .acoes { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .btn-danger { background: #dc2626; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-csv { background: #64748b; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-sec { background: #e2e8f0; color: #475569; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+
+        .grid-categorias { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+        .cat-card { background: #f8fafc; border-radius: 8px; padding: 16px; border: 1px solid #e2e8f0; }
+        .cat-card .cat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cat-card .cat-nome { font-weight: 700; font-size: 0.9rem; }
+        .cat-card .cat-valor { font-size: 1rem; font-weight: 700; color: #0f172a; }
+        .cat-card .cat-ha { font-size: 0.8rem; color: #64748b; margin-bottom: 8px; }
+        .cat-card input { padding: 8px 10px; font-size: 0.85rem; }
+        .linha-cat-btn { display: flex; gap: 6px; margin-top: 8px; }
+        .btn-cat-add { background: #4f46e5; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+        .btn-cat-del { background: #fee2e2; color: #dc2626; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+
+        .area-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .area-box input { max-width: 120px; }
+
+        .grafico-barras { margin-top: 10px; }
+        .barra-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .barra-label { width: 140px; font-size: 0.85rem; color: #475569; flex-shrink: 0; }
+        .barra-bg { flex: 1; height: 24px; background: #e2e8f0; border-radius: 12px; overflow: hidden; }
+        .barra-preenchimento { height: 100%; border-radius: 12px; }
+        .barra-valor { width: 80px; text-align: right; font-size: 0.85rem; font-weight: 600; flex-shrink: 0; }
+
+        footer { text-align: center; padding: 30px 20px; background: #f8fafc; color: #64748b; font-size: 0.85rem; border-top: 1px solid #e2e8f0; }
+        .status-save { color: #059669; font-weight: 600; margin-top: 5px; }
+
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 10px; text-align: center; }
+            .nav-abas { justify-content: center; }
+            .grid-stats { grid-template-columns: 1fr 1fr; }
+            .grid-categorias { grid-template-columns: 1fr; }
+            .barra-label { width: 100px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-screen" id="telaLogin">
+        <div class="login-card">
+            <div class="icone">🔐</div>
+            <h2>Controle de Despesas</h2>
+            <input type="text" id="campoLogin" placeholder="USUÁRIO" autocomplete="off">
+            <input type="password" id="campoSenha" placeholder="SENHA">
+            <button onclick="entrar()">Entrar</button>
+            <div class="login-erro" id="erroLogin">Usuário ou senha incorretos.</div>
+        </div>
+    </div>
+
+    <div id="app">
+        <header>
+            <div class="marca">Drone</div>
+            <div class="info-usuario">
+                <span id="nomeUser"></span>
+                <span id="badgeUser" class="badge"></span>
+                <button class="btn-sair" onclick="sair()">Sair</button>
+            </div>
+        </header>
+
+        <nav class="nav-abas">
+            <button class="btn-aba ativa" onclick="trocarAba('aba1', this)">🌱 Gastos por Hectares</button>
+            <button class="btn-aba" onclick="trocarAba('aba2', this)">📊 Custo por Hectare</button>
+        </nav>
+
+        <div class="banner">
+            <h1>Pulverização com Drone Agrícola</h1>
+            <div class="contato">📱 51 994279425 | 📷 @scandolara_drones | 📍 ELDORADO DO SUL</div>
+        </div>
+
+        <div class="container">
+
+            <div id="aba1" class="conteudo-aba ativa">
+                <div class="card" id="formAdmin" style="display:none">
+                    <h2>📝 Novo Lançamento</h2>
+                    <div class="grid-form">
+                        <input type="date" id="dData">
+                        <select id="dCategoria">
+                            <option value="">CATEGORIA</option>
+                            <option value="GASOLINA GERADOR">GASOLINA GERADOR</option>
+                            <option value="MANUTENÇÃO GERADOR">MANUTENÇÃO GERADOR</option>
+                            <option value="MANUTENÇÃO ESTRUTURA">MANUTENÇÃO ESTRUTURA</option>
+                            <option value="MANUTENÇÃO DRONE">MANUTENÇÃO DRONE</option>
+                            <option value="GASOLINA CARRO">GASOLINA CARRO</option>
+                        </select>
+                        <input type="number" id="dValor" placeholder="Valor (R$)" step="0.01">
+                        <select id="dPagamento">
+                            <option value="">FORMA DE PAGAMENTO</option>
+                            <option value="Pix">Pix</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Cartão de Crédito">Cartão de Crédito</option>
+                            <option value="Cartão de Débito">Cartão de Débito</option>
+                        </select>
+                    </div>
+                    <input type="text" id="dObs" placeholder="Observações" style="margin-bottom:12px">
+                    <div class="linha-foto">
+                        <button class="btn-foto" onclick="document.getElementById('inputFoto').click()">📷 Anexar Comprovante</button>
+                        <span class="nome-arquivo" id="nomeFoto">Nenhum arquivo</span>
+                        <input type="file" id="inputFoto" accept="image/*" style="display:none" onchange="selecionarFoto(event)">
+                    </div>
+                    <button class="btn-add" onclick="adicionar()">+ Adicionar Despesa</button>
+                </div>
+
+                <div class="grid-stats">
+                    <div class="cartao-stat bg-verde"><div class="rotulo-stat">Total Geral</div><div class="valor-stat" id="statTotal">R$ 0,00</div></div>
+                    <div class="cartao-stat bg-azul"><div class="rotulo-stat">Qtd. Despesas</div><div class="valor-stat" id="statQtd">0</div></div>
+                </div>
+
+                <div class="card"><h2>📊 Totais por Categoria</h2><div id="catTotais"></div></div>
+
+                <div class="card">
+                    <h2>📋 Lançamentos</h2>
+                    <div class="tabela-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Data</th><th>Categoria</th><th>Valor</th><th>Pagamento</th><th>Obs</th><th>Foto</th><th id="colAcao" style="display:none">✕</th></tr>
+                            </thead>
+                            <tbody id="corpoTabela"></tbody>
+                        </table>
+                    </div>
+                    <p id="msgVazia" style="text-align:center;color:#94a3b8;padding:24px">Nenhuma despesa cadastrada.</p>
+                </div>
+            </div>
+
+            <div id="aba2" class="conteudo-aba">
+                <div class="grid-stats">
+                    <div class="cartao-stat bg-verde"><div class="rotulo-stat">💰 Gasto Total</div><div class="valor-stat" id="custoTotalGeral">R$ 0</div></div>
+                    <div class="cartao-stat bg-roxo"><div class="rotulo-stat">📏 Total Hectares</div><div class="valor-stat" id="custoTotalHa">0 ha</div></div>
+                    <div class="cartao-stat bg-laranja"><div class="rotulo-stat">📊 Custo por Hectare</div><div class="valor-stat" id="custoMedioHa">R$ 0</div></div>
+                    <div class="cartao-stat bg-rosa"><div class="rotulo-stat">⛽ Maior Gasto</div><div class="valor-stat" id="custoMaior">—</div></div>
+                </div>
+
+                <div class="card">
+                    <h2>📋 Lançamento de Gastos</h2>
+                    <div class="grid-categorias" id="gridCategorias"></div>
+                    <div style="margin-top:16px;padding-top:16px;border-top:2px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center">
+                        <strong id="categoriaTotalGeral2">TOTAL: R$ 0,00</strong>
+                        <span id="categoriaTotalHa2">0 ha</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>🌾 Área Pulverizada</h2>
+                    <div class="area-box">
+                        <span>Adicionar hectares:</span>
+                        <input type="number" id="areaInput" placeholder="0,0" step="0.1">
+                        <button class="btn-add btn-sm" onclick="adicionarArea()">➕ Adicionar</button>
+                        <button class="btn-sec btn-sm" onclick="zerarArea()">🗑️ Zerar</button>
+                        <span style="margin-left:auto;font-weight:700">📌 Total: <span id="areaTotalDisplay" style="color:#7c3aed">0 ha</span></span>
+                    </div>
+                    <div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-radius:6px;border:1px solid #bbf7d0;color:#166534;font-size:0.85rem">
+                        👨‍✈️ <strong>Custo do Piloto:</strong> R$ 5,00/ha × <span id="areaRefPiloto">0</span> ha = <strong id="custoPilotoDisplay">R$ 0,00</strong>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>📈 Distribuição dos Gastos</h2>
+                    <div class="grafico-barras" id="graficoBarras"></div>
+                    <p id="grafVazio" style="text-align:center;color:#94a3b8;padding:20px">Nenhum gasto registrado ainda.</p>
+                </div>
+            </div>
+
+            <div class="acoes" id="acoesAdmin" style="display:none">
+                <button class="btn-danger" onclick="limparTudo()">🗑️ Limpar Todos os Dados</button>
+                <button class="btn-csv" onclick="exportarCSV()">📥 Exportar CSV</button>
+            </div>
+        </div>
+
+        <footer>
+            SCANDOLARA | 51 994279425 | @scandolara_drones | ELDORADO DO SUL
+            <div class="status-save">💾 Salvo automaticamente</div>
+        </footer>
+    </div>
+
+    <div class="modal-foto" id="modalFoto" onclick="fecharModal()">
+        <button class="fechar" onclick="fecharModal()">✕</button>
+        <img id="imagemModal" src="">
+    </div>
+
+    <script>
+        var contas = { 'cássio2026': { senha: 'dronet100', nome: 'Cássio', tipo: 'admin' }, 'astral': { senha: 'astraldrone', nome: 'Astral', tipo: 'viewer' } };
+        var usuarioLogado = null, despesas = [], fotoAtual = null;
+        var categoriasCusto = [
+            { id: 'gasolina', nome: '⛽ Gasolina' },
+            { id: 'manutencao', nome: '🔧 Manutenção / Peças' },
+            { id: 'maoobra', nome: '👷 Mão de Obra' },
+            { id: 'deslocamento', nome: '🚛 Deslocamento' },
+            { id: 'operacional', nome: '⚙️ Custo Operacional' },
+            { id: 'drone', nome: '🛩️ Aquisição Drone' },
+            { id: 'aluguel', nome: '🚗 Aluguel Carro' },
+            { id: 'piloto', nome: '👨‍✈️ Piloto' },
+            { id: 'salario', nome: '💰 Salário' }
+        ];
+        var gastosCategoria = {}, areaTotal = 0;
+
+        function carregar() {
+            var d = localStorage.getItem('drone_db');
+            if (d) { var o = JSON.parse(d); despesas = o.despesas || []; }
+            var c = localStorage.getItem('drone_custo');
+            if (c) { var o2 = JSON.parse(c); gastosCategoria = o2.gastos || {}; areaTotal = o2.area || 0; }
+            else { for (var i = 0; i < categoriasCusto.length; i++) gastosCategoria[categoriasCusto[i].id] = 0; }
+        }
+
+        function salvar() {
+            localStorage.setItem('drone_db', JSON.stringify({ despesas: despesas }));
+            localStorage.setItem('drone_custo', JSON.stringify({ gastos: gastosCategoria, area: areaTotal }));
+        }
+
+        function entrar() {
+            var login = document.getElementById('campoLogin').value.trim().toLowerCase();
+            var senha = document.getElementById('campoSenha').value;
+            var erro = document.getElementById('erroLogin'); erro.style.display = 'none';
+            if (contas[login] && contas[login].senha === senha) {
+                usuarioLogado = contas[login];
+                document.getElementById('telaLogin').style.display = 'none';
+                document.getElementById('app').classList.add('ativo');
+                document.getElementById('nomeUser').textContent = usuarioLogado.nome;
+                var badge = document.getElementById('badgeUser');
+                badge.textContent = usuarioLogado.tipo === 'admin' ? 'Admin' : 'Visualizador';
+                badge.className = 'badge ' + (usuarioLogado.tipo === 'admin' ? 'badge-admin' : 'badge-viewer');
+                if (usuarioLogado.tipo === 'admin') {
+                    document.getElementById('formAdmin').style.display = 'block';
+                    document.getElementById('colAcao').style.display = 'table-cell';
+                    document.getElementById('acoesAdmin').style.display = 'flex';
+                }
+                carregar(); renderizarAba1(); renderizarAba2();
+            } else { erro.style.display = 'block'; }
+        }
+        function sair() { location.reload(); }
+        function trocarAba(abaId, btn) {
+            document.querySelectorAll('.conteudo-aba').forEach(function(e) { e.classList.remove('ativa'); });
+            document.querySelectorAll('.btn-aba').forEach(function(e) { e.classList.remove('ativa'); });
+            document.getElementById(abaId).classList.add('ativa'); btn.classList.add('ativa');
+            if (abaId === 'aba2') renderizarAba2();
+        }
+        function selecionarFoto(evento) {
+            var a = evento.target.files[0]; if (!a) return;
+            document.getElementById('nomeFoto').textContent = a.name;
+            var r = new FileReader(); r.onload = function(e) { fotoAtual = e.target.result; }; r.readAsDataURL(a);
+        }
+        function adicionar() {
+            if (!usuarioLogado || usuarioLogado.tipo !== 'admin') return;
+            var data = document.getElementById('dData').value, cat = document.getElementById('dCategoria').value;
+            var valor = parseFloat(document.getElementById('dValor').value);
+            var pag = document.getElementById('dPagamento').value, obs = document.getElementById('dObs').value;
+            if (!data || !cat || isNaN(valor) || valor <= 0 || !pag) { alert('Preencha todos os campos obrigatórios.'); return; }
+            despesas.push({ id: Date.now(), data: data, cat: cat, valor: valor, pag: pag, obs: obs, foto: fotoAtual });
+            document.getElementById('dData').value = ''; document.getElementById('dCategoria').value = '';
+            document.getElementById('dValor').value = ''; document.getElementById('dPagamento').value = '';
+            document.getElementById('dObs').value = '';
+            document.getElementById('nomeFoto').textContent = 'Nenhum arquivo'; document.getElementById('inputFoto').value = ''; fotoAtual = null;
+            salvar(); renderizarAba1(); renderizarAba2();
+        }
+        function excluir(id) {
+            if (!usuarioLogado || usuarioLogado.tipo !== 'admin') return;
+            if (!confirm('Excluir este lançamento?')) return;
+            despesas = despesas.filter(function(d) { return d.id !== id; }); salvar(); renderizarAba1(); renderizarAba2();
+        }
+        function verFoto(b) { document.getElementById('imagemModal').src = b; document.getElementById('modalFoto').classList.add('ativo'); }
+        function fecharModal() { document.getElementById('modalFoto').classList.remove('ativo'); }
+
+        function renderizarAba1() {
+            var tb = document.getElementById('corpoTabela'), vz = document.getElementById('msgVazia'); tb.innerHTML = '';
+            if (despesas.length === 0) {
+                vz.style.display = 'block';
+                document.getElementById('statTotal').textContent = 'R$ 0,00'; document.getElementById('statQtd').textContent = '0';
+                document.getElementById('catTotais').innerHTML = ''; return;
+            }
+            vz.style.display = 'none'; var total = 0, cats = {};
+            var ord = despesas.slice().sort(function(a,b) { return b.id - a.id; });
+            for (var i = 0; i < ord.length; i++) {
+                var d = ord[i]; total += d.valor; cats[d.cat] = (cats[d.cat]||0) + d.valor;
+                var p = d.data.split('-'), df = p[2]+'/'+p[1]+'/'+p[0];
+                var fh = d.foto ? '<span class="icone-foto" onclick="verFoto(\''+d.foto+'\')">📷</span>' : '<span style="color:#cbd5e1">—</span>';
+                var adm = usuarioLogado && usuarioLogado.tipo === 'admin' ? '<td><button class="btn-del" onclick="excluir('+d.id+')">✕</button></td>' : '';
+                tb.innerHTML += '<tr><td>'+df+'</td><td>'+d.cat+'</td><td>R$ '+d.valor.toFixed(2)+'</td><td>'+d.pag+'</td><td>'+(d.obs||'-')+'</td><td style="text-align:center">'+fh+'</td>'+adm+'</tr>';
+            }
+            document.getElementById('statTotal').textContent = 'R$ '+total.toFixed(2);
+            document.getElementById('statQtd').textContent = despesas.length;
+            var html = '', cl = ['GASOLINA GERADOR','MANUTENÇÃO GERADOR','MANUTENÇÃO ESTRUTURA','MANUTENÇÃO DRONE','GASOLINA CARRO'];
+            for (var j = 0; j < cl.length; j++) { var v = cats[cl[j]]||0; html += '<div class="item-cat"><span>'+cl[j]+'</span><strong>R$ '+v.toFixed(2)+'</strong></div>'; }
+            document.getElementById('catTotais').innerHTML = html;
+        }
+
+        function renderizarAba2() {
+            gastosCategoria['piloto'] = areaTotal * 5;
+            var totalGeral = 0, maiorCat = '', maiorValor = 0;
+            for (var i = 0; i < despesas.length; i++) { totalGeral += despesas[i].valor; }
+            for (var c in gastosCategoria) {
+                totalGeral += gastosCategoria[c]||0;
+                if ((gastosCategoria[c]||0) > maiorValor) {
+                    maiorValor = gastosCategoria[c];
+                    for (var k = 0; k < categoriasCusto.length; k++) { if (categoriasCusto[k].id === c) { maiorCat = categoriasCusto[k].nome; break; } }
+                }
+            }
+            document.getElementById('custoTotalGeral').textContent = 'R$ '+totalGeral.toFixed(2);
+            document.getElementById('custoTotalHa').textContent = areaTotal.toFixed(1)+' ha';
+            document.getElementById('custoMedioHa').textContent = areaTotal > 0 ? 'R$ '+(totalGeral/areaTotal).toFixed(2) : 'R$ 0';
+            document.getElementById('custoMaior').textContent = maiorCat || '—';
+            document.getElementById('areaRefPiloto').textContent = areaTotal.toFixed(1);
+            document.getElementById('custoPilotoDisplay').textContent = 'R$ '+(areaTotal*5).toFixed(2);
+            renderizarGridCategorias(totalGeral, areaTotal); renderizarGrafico();
+            document.getElementById('areaTotalDisplay').textContent = areaTotal.toFixed(1)+' ha';
+        }
+
+        function renderizarGridCategorias(tg, th) {
+            var grid = document.getElementById('gridCategorias'); grid.innerHTML = '';
+            for (var i = 0; i < categoriasCusto.length; i++) {
+                var cat = categoriasCusto[i], v = gastosCategoria[cat.id]||0, r = th > 0 ? (v/th).toFixed(2) : '0,00';
+                var isPiloto = cat.id === 'piloto';
+                var adm = usuarioLogado && usuarioLogado.tipo === 'admin';
+                var d = document.createElement('div'); d.className = 'cat-card';
+                if (isPiloto) {
+                    d.innerHTML = '<div class="cat-header"><span class="cat-nome">'+cat.nome+'</span><span class="cat-valor">R$ '+v.toFixed(2)+'</span></div><div class="cat-ha">R$ '+r+' /ha</div><div style="font-size:0.75rem;color:#059669;margin-top:5px">⚡ Automático — R$ 5,00 × '+th.toFixed(1)+' ha</div>';
+                } else {
+                    d.innerHTML = '<div class="cat-header"><span class="cat-nome">'+cat.nome+'</span><span class="cat-valor">R$ '+v.toFixed(2)+'</span></div><div class="cat-ha">R$ '+r+' /ha</div>'+(adm ? '<div class="linha-cat-btn"><input type="number" id="input_'+cat.id+'" placeholder="Valor" step="0.01" style="flex:1"><button class="btn-cat-add" onclick="addGastoCategoria(\''+cat.id+'\')">+</button><button class="btn-cat-del" onclick="zerarGastoCategoria(\''+cat.id+'\')">✕</button></div>' : '');
+                }
+                grid.appendChild(d);
+            }
+            document.getElementById('categoriaTotalGeral2').textContent = 'TOTAL: R$ '+tg.toFixed(2);
+            document.getElementById('categoriaTotalHa2').textContent = th.toFixed(1)+' ha';
+        }
+
+        function addGastoCategoria(id) {
+            var input = document.getElementById('input_'+id), v = parseFloat(input.value);
+            if (isNaN(v) || v <= 0) return;
+            gastosCategoria[id] = (gastosCategoria[id]||0) + v; input.value = ''; salvar(); renderizarAba2();
+        }
+        function zerarGastoCategoria(id) { if (!confirm('Zerar este gasto?')) return; gastosCategoria[id] = 0; salvar(); renderizarAba2(); }
+        function adicionarArea() {
+            var input = document.getElementById('areaInput'), v = parseFloat(input.value);
+            if (isNaN(v) || v <= 0) return; areaTotal += v; input.value = ''; salvar(); renderizarAba2();
+        }
+        function zerarArea() { if (!confirm('Zerar área acumulada?')) return; areaTotal = 0; salvar(); renderizarAba2(); }
+
+        function renderizarGrafico() {
+            var div = document.getElementById('graficoBarras'), vz = document.getElementById('grafVazio'); div.innerHTML = '';
+            var totalCat = 0; for (var c in gastosCategoria) totalCat += gastosCategoria[c]||0;
+            if (totalCat === 0 && despesas.length === 0) { vz.style.display = 'block'; return; }
+            vz.style.display = 'none'; var maxV = 0; for (var c2 in gastosCategoria) { if ((gastosCategoria[c2]||0) > maxV) maxV = gastosCategoria[c2]; }
+            var cores = ['#059669','#2563eb','#7c3aed','#ea580c','#e11d48','#0891b2','#ca8a04','#65a30d','#6366f1'];
+            for (var i = 0; i < categoriasCusto.length; i++) {
+                var cat = categoriasCusto[i], v = gastosCategoria[cat.id]||0;
+                if (v <= 0) continue; var pct = maxV > 0 ? (v/maxV*100) : 0;
+                div.innerHTML += '<div class="barra-item"><span class="barra-label">'+cat.nome+'</span><div class="barra-bg"><div class="barra-preenchimento" style="width:'+pct+'%;background:'+cores[i%cores.length]+'"></div></div><span class="barra-valor">R$ '+v.toFixed(2)+'</span></div>';
+            }
+        }
+
+        function limparTudo() {
+            if (!usuarioLogado || usuarioLogado.tipo !== 'admin') return;
+            if (!confirm('ATENÇÃO: Isso apagará todos os registros. Continuar?')) return;
+            despesas = []; for (var i = 0; i < categoriasCusto.length; i++) gastosCategoria[categoriasCusto[i].id] = 0;
+            areaTotal = 0; salvar(); renderizarAba1(); renderizarAba2();
+        }
+        function exportarCSV() {
+            if (despesas.length === 0) { alert('Nenhuma despesa.'); return; }
+            var csv = 'Data,Categoria,Valor,Pagamento,Observacoes\n';
+            for (var i = 0; i < despesas.length; i++) { var d = despesas[i]; csv += d.data+','+d.cat+','+d.valor+','+d.pag+',"'+(d.obs||'')+'"\n'; }
+            var blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            var link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'despesas_drone.csv'; link.click();
+        }
+        carregar();
+    </script>
+</body>
+</html>
